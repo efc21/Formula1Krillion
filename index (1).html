@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Grid F1</title>
+<meta name="claude:search" content="A daily Formula 1 trivia game where rarer correct answers dive you deeper into the ocean. Each day brings seven prompts such as world champions, circuits, Ferrari drivers or famous corners; type one answer per prompt against a 30-second clock and see how deep it took you. Dark ocean depth gauge with a little F1 car diving down, plus an unlimited mode and a copyable result grid. Inspired by Krillion-style rarity games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04121f;--deep:#020910;--ink:#eaf4fb;--mute:#8fb0c6;--red:#e10600;--sea:#0e6e9c;--line:#16344b;--card:#0a2133}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff}
+header .in{max-width:1240px;margin:auto;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:900;font-style:italic;letter-spacing:-.01em}
+header p{margin:2px 0 0;font-size:15px;opacity:.9}
+.tabs{display:flex;gap:6px;background:rgba(0,0,0,.18);padding:4px;border-radius:999px}
+.tabs button{border:0;background:none;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;min-height:44px}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--red)}
+</style>
+<header><div class="in">
+  <div><h1>Deep Grid F1</h1><p>Seven Formula 1 prompts. Obvious answers stay near the surface; rare ones sink you deep.</p></div>
+  <div class="tabs" role="group" aria-label="Mode"><button id="tDaily" aria-pressed="true">Daily dive</button><button id="tUnl" aria-pressed="false">Unlimited</button></div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px}
+@media(max-width:700px){main{grid-template-columns:110px minmax(0,1fr);gap:14px;padding:14px 12px}}
+.ocean{position:relative;height:min(78vh,680px);border-radius:14px;overflow:hidden;background:linear-gradient(#2fa6d6 0%,#0f6f9f 9%,#0a4a73 22%,#062c49 45%,#03182a 70%,#010509 100%);border:1px solid var(--line)}
+.zone{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.18);font-size:13px;color:rgba(234,244,251,.75);padding:3px 8px;line-height:1.2}
+.zone b{display:block;font-weight:700;color:#fff}
+.mk{position:absolute;right:10px;transform:translateY(-50%);display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;transition:top .9s ease}
+.mk i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:#fff;color:#04121f}
+.mk.gem i{background:#ffd23f}
+.mk.miss i{background:#4a5c6a;color:#fff}
+#car{position:absolute;left:50%;width:54px;transform:translate(-50%,-50%) rotate(90deg);transition:top 1.1s cubic-bezier(.5,0,.3,1);filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.bub{position:absolute;width:6px;height:6px;border-radius:50%;border:1px solid rgba(255,255,255,.5);animation:up 6s linear infinite}
+@keyframes up{from{transform:translateY(0);opacity:.8}to{transform:translateY(-300px);opacity:0}}
+@media(max-width:700px){.zone{font-size:11px;padding:2px 4px}.zone span{display:none}.mk{right:4px}.mk span{display:none}#car{width:40px}}
+</style>
+<aside class="ocean" id="ocean" aria-label="Depth gauge">
+  <svg id="car" viewBox="0 0 120 40" aria-hidden="true"><rect x="8" y="16" width="96" height="8" rx="4" fill="#e10600"/><path d="M30 12h46l14 6v4l-14 6H30z" fill="#e10600"/><rect x="2" y="6" width="10" height="28" rx="2" fill="#fff"/><rect x="104" y="10" width="14" height="20" rx="2" fill="#fff"/><circle cx="54" cy="20" r="5" fill="#04121f"/><rect x="22" y="2" width="16" height="9" rx="3" fill="#111"/><rect x="22" y="29" width="16" height="9" rx="3" fill="#111"/><rect x="80" y="3" width="13" height="8" rx="3" fill="#111"/><rect x="80" y="29" width="13" height="8" rx="3" fill="#111"/></svg>
+</aside>
+
+<style>
+.play{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--mute);font-size:15px}
+.pips{display:flex;gap:6px}
+.pips i{width:26px;height:6px;border-radius:3px;background:var(--line)}
+.pips i.on{background:var(--red)}.pips i.done{background:#5fc2ea}
+h2{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:12px 0 18px;font-weight:700}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 220px;font-size:18px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--deep);color:var(--ink);min-height:50px}
+input:focus{border-color:#5fc2ea}
+.btn{border:0;border-radius:10px;padding:12px 22px;font-weight:700;min-height:50px;background:var(--red);color:#fff}
+.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.lives{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
+.lives i{width:12px;height:12px;border-radius:50%;background:#5fc2ea}.lives i.x{background:var(--line)}
+#msg{min-height:24px;margin-top:10px;color:#ffd23f;font-weight:600}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.hit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-bottom:14px}
+.depth{font-size:clamp(36px,6vw,58px);font-weight:900;line-height:1;font-style:italic}
+.zn{font-size:18px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chips span{background:var(--deep);border:1px solid var(--line);padding:4px 10px;border-radius:999px;font-size:14px}
+.gemline{background:#ffd23f;color:#04121f;border-radius:10px;padding:10px 14px;font-weight:600}
+.small{font-size:13px;color:var(--mute)}
+.bars{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:15px}
+.bar .t{height:10px;border-radius:5px;background:var(--deep);grid-column:1/-1;overflow:hidden}
+.bar .t i{display:block;height:100%;background:linear-gradient(90deg,#5fc2ea,#0e6e9c 60%,#e10600)}
+pre{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;font:15px/1.5 "Titillium Web",sans-serif;margin:0}
+.clock{display:flex;align-items:center;gap:10px;margin:-6px 0 16px}.ct{flex:1;height:8px;border-radius:4px;background:var(--deep);overflow:hidden}.ct i{display:block;height:100%;width:100%;background:#5fc2ea;transition:width .1s linear}.clock.low .ct i{background:var(--red)}.clock b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}.clock.low b{color:var(--red)}
+details summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}
+</style>
+<section class="play">
+  <div class="card" id="card" aria-live="polite"></div>
+  <details class="card"><summary>How it works</summary>
+    <p>Each prompt has a list of accepted answers, and every answer has a rarity score. Obvious answers barely move you; obscure ones send the car plunging towards the Hadal zone. One hidden answer per prompt is the <b>one-in-a-krillion gem</b>, worth the full 10,935 m to the bottom of the Challenger Deep.</p>
+    <p>You have <b>30 seconds</b> and three tries per prompt. If the clock runs out you stay on the surface for that one. Only depth counts: how fast you answer makes no difference to your result.</p><p> Wrong guesses and typos within a letter or two are forgiven where the match is clear, and surnames work when they're unambiguous. Everyone gets the same seven prompts each day; Unlimited deals a fresh seven whenever you like.</p>
+    <p class="small">Rarity scores are hand-estimated, not drawn from player data. 2026 season answers reflect the final 2026 standings.</p>
+  </details>
+</section>
+</main>
+
+<script>
+{
+const P=[
+{q:"Name a Formula 1 World Drivers' Champion",p:1,g:"Phil Hill",a:"Lewis Hamilton:3;Max Verstappen/Max:3;Michael Schumacher:5;Ayrton Senna:5;Sebastian Vettel:8;Fernando Alonso:9;Alain Prost:12;Niki Lauda:12;Lando Norris:10;Kimi Raikkonen/Kimi Räikkönen:16;Jenson Button:20;Nico Rosberg:22;Mika Hakkinen/Mika Häkkinen:24;Kimi Antonelli/Andrea Kimi Antonelli:18;Nigel Mansell:24;Juan Manuel Fangio:28;James Hunt:28;Nelson Piquet:34;Jim Clark:34;Jackie Stewart:36;Damon Hill:34;Graham Hill:44;Jacques Villeneuve:44;Mario Andretti:46;Emerson Fittipaldi:50;Jack Brabham:50;Alberto Ascari:60;John Surtees:64;Jochen Rindt:70;Jody Scheckter:70;Keke Rosberg:72;Alan Jones:75;Denny Hulme:78;Mike Hawthorn:80;Giuseppe Farina/Nino Farina:82;Phil Hill:100"},
+{q:"Name a Grand Prix winner who never won the title",p:1,g:"Giancarlo Baghetti",a:"Charles Leclerc:5;George Russell:8;Oscar Piastri:8;Valtteri Bottas:10;Carlos Sainz:10;Sergio Perez/Checo Perez/Sergio Pérez:10;Daniel Ricciardo:10;Rubens Barrichello:10;David Coulthard:10;Felipe Massa:12;Mark Webber:12;Pierre Gasly:25;Ralf Schumacher:25;Esteban Ocon:30;Stirling Moss:28;Gerhard Berger:30;Robert Kubica:30;Juan Pablo Montoya:30;Eddie Irvine:30;Gilles Villeneuve:34;Pastor Maldonado:35;Giancarlo Fisichella:40;Jarno Trulli:40;Heikki Kovalainen:45;Jean Alesi:45;Bruce McLaren:45;Riccardo Patrese:50;Heinz-Harald Frentzen:50;Ronnie Peterson:50;Johnny Herbert:55;Jacky Ickx:55;Dan Gurney:55;Olivier Panis:60;Carlos Reutemann:60;Clay Regazzoni:60;Michele Alboreto:65;Rene Arnoux/René Arnoux:65;Didier Pironi:65;Thierry Boutsen:70;John Watson:70;Jacques Laffite:70;Patrick Tambay:70;Francois Cevert/François Cevert:70;Jo Siffert:70;Patrick Depailler:72;Alessandro Nannini/Sandro Nannini:75;Elio de Angelis:75;Jean-Pierre Jabouille:78;Wolfgang von Trips:80;Pedro Rodriguez/Pedro Rodríguez:80;Lorenzo Bandini:80;Jochen Mass:80;Tony Brooks:80;Peter Collins:82;Richie Ginther:82;Peter Revson:82;Carlos Pace:82;Jean-Pierre Beltoise:82;Maurice Trintignant:82;Vittorio Brambilla:85;Gunnar Nilsson:85;Jo Bonnier:85;Peter Gethin:85;Innes Ireland:88;Giancarlo Baghetti:100"},
+{q:"Name a constructor that has won a Grand Prix",g:"Eagle",a:"Ferrari/Scuderia Ferrari:2;McLaren:3;Mercedes:3;Red Bull/Red Bull Racing:3;Williams:6;Lotus/Team Lotus:10;Renault:15;Benetton:20;Brawn/Brawn GP:20;Brabham:25;Tyrrell:30;Jordan:35;Toro Rosso:40;Honda:40;BMW Sauber/BMW:40;Cooper:40;Alpine:40;Alfa Romeo:45;AlphaTauri:45;Racing Point:45;Maserati:50;BRM:50;Stewart/Stewart Grand Prix:55;March:55;Ligier:55;Matra:60;Vanwall:65;Wolf:70;Hesketh:70;Porsche:75;Shadow:80;Penske:82;Eagle/Anglo American Racers:100"},
+{q:"Name a circuit that has hosted a World Championship Grand Prix",g:"Pescara",a:"Monaco/Monte Carlo/Circuit de Monaco:2;Silverstone:2;Monza:3;Spa-Francorchamps/Spa:3;Suzuka:6;Interlagos/Jose Carlos Pace:8;Imola/Enzo e Dino Ferrari:10;Zandvoort:10;Albert Park/Melbourne:10;Circuit Gilles Villeneuve/Montreal:10;Bahrain International Circuit/Sakhir/Bahrain:10;Barcelona/Catalunya/Circuit de Barcelona-Catalunya/Montmelo:10;Hungaroring:12;Red Bull Ring/Spielberg/A1-Ring/Osterreichring/Österreichring:12;Yas Marina:12;Marina Bay/Singapore:12;Circuit of the Americas/COTA/Austin:12;Jeddah/Jeddah Corniche:15;Baku/Baku City Circuit:15;Miami/Miami International Autodrome:15;Las Vegas/Las Vegas Strip:15;Shanghai/Shanghai International Circuit:15;Hermanos Rodriguez/Autodromo Hermanos Rodriguez/Mexico City:15;Hockenheim/Hockenheimring:15;Nurburgring/Nürburgring/Nordschleife:18;Lusail/Losail:20;Sepang:20;Paul Ricard/Le Castellet:25;Istanbul Park:25;Magny-Cours:30;Sochi/Sochi Autodrom:30;Indianapolis/Indianapolis Motor Speedway:30;Brands Hatch:30;Adelaide:30;Portimao/Portimão/Algarve:35;Mugello:35;Fuji/Fuji Speedway:35;Estoril:35;Valencia/Valencia Street Circuit:40;Yeongam/Korea International Circuit:40;Buddh/Buddh International Circuit:40;Watkins Glen:40;Kyalami:40;Jerez:40;Donington/Donington Park:45;Long Beach:50;Detroit:50;Jacarepagua/Jacarepaguá:55;Zolder:55;Phoenix:60;Dijon/Dijon-Prenois:60;Reims/Reims-Gueux:60;Buenos Aires/Oscar Galvez:60;Aintree:65;Jarama:65;Caesars Palace:70;Montjuic/Montjuïc:70;Anderstorp:70;Mosport/Mosport Park:70;Rouen/Rouen-Les-Essarts:75;Clermont-Ferrand/Charade:75;Sebring:75;Dallas/Fair Park:80;AVUS:80;Nivelles/Nivelles-Baulers:85;Pedralbes:85;Mont-Tremblant:85;Riverside:85;Bremgarten:85;Boavista:88;Zeltweg:88;Monsanto:90;Ain-Diab:90;East London/Prince George Circuit:90;Pescara:100"},
+{q:"Name a country that has hosted a World Championship Grand Prix",g:"Morocco",a:"United Kingdom/UK/Britain/Great Britain/England:2;Italy:2;Monaco:3;Belgium:4;United States/USA/America/US:5;Australia:6;Brazil:8;Japan:8;Canada:8;Spain:8;Germany:8;Austria:12;Hungary:15;Netherlands/Holland:15;France:15;Bahrain:15;Singapore:15;Mexico:15;Saudi Arabia:20;United Arab Emirates/UAE/Abu Dhabi:20;China:20;Azerbaijan:25;Qatar:25;Malaysia:30;Turkey/Turkiye:35;Russia:35;Portugal:40;South Africa:40;India:45;Argentina:45;South Korea/Korea:50;Sweden:60;Switzerland:70;Morocco:100"},
+{q:"Name a driver who raced for Ferrari",p:1,g:"Ignazio Giunti",a:"Charles Leclerc:3;Michael Schumacher:3;Lewis Hamilton:4;Fernando Alonso:6;Sebastian Vettel:6;Kimi Raikkonen/Kimi Räikkönen:8;Carlos Sainz:8;Felipe Massa:8;Rubens Barrichello:10;Niki Lauda:10;Gilles Villeneuve:15;Alain Prost:18;Gerhard Berger:20;Nigel Mansell:20;Jean Alesi:25;Eddie Irvine:25;Alberto Ascari:30;Juan Manuel Fangio:35;John Surtees:40;Clay Regazzoni:40;Mike Hawthorn:45;Jody Scheckter:45;Michele Alboreto:45;Giancarlo Fisichella:45;Jacky Ickx:50;Didier Pironi:50;Mika Salo:50;Rene Arnoux/René Arnoux:55;Phil Hill:55;Luca Badoer:55;Mario Andretti:55;Carlos Reutemann:55;Patrick Tambay:60;Lorenzo Bandini:60;Wolfgang von Trips:60;Chris Amon:60;Giuseppe Farina/Nino Farina:60;Peter Collins:65;Jose Froilan Gonzalez/Froilan Gonzalez:65;Stefan Johansson:70;Nicola Larini:70;Ivan Capelli:70;Luigi Villoresi:70;Gianni Morbidelli:75;Luigi Musso:75;Giancarlo Baghetti:75;Richie Ginther:75;Arturo Merzario:80;Eugenio Castellotti:80;Piero Taruffi:80;Ignazio Giunti:100"},
+{q:"Name a team on the 2026 grid",g:"Racing Bulls",a:"Ferrari:3;Mercedes:5;McLaren:5;Red Bull/Red Bull Racing:5;Aston Martin:12;Williams:15;Alpine:18;Cadillac:22;Haas:25;Audi:25;Racing Bulls/VCARB/RB/Visa Cash App RB:100"},
+{q:"Name a driver who raced in F1 in 2026",p:1,g:"Rafael Camara",a:"Max Verstappen/Max:3;Lewis Hamilton:3;Charles Leclerc:5;Lando Norris:5;George Russell:8;Kimi Antonelli/Andrea Kimi Antonelli:8;Fernando Alonso:8;Oscar Piastri:10;Carlos Sainz:12;Sergio Perez/Checo Perez/Sergio Pérez:20;Lance Stroll:25;Alex Albon/Alexander Albon:25;Pierre Gasly:25;Valtteri Bottas:25;Yuki Tsunoda:28;Nico Hulkenberg/Nico Hülkenberg:30;Esteban Ocon:35;Oliver Bearman/Ollie Bearman:40;Liam Lawson:40;Isack Hadjar:45;Franco Colapinto:45;Gabriel Bortoleto:55;Arvid Lindblad:65;Ryo Hirakawa:85;Rafael Camara/Rafael Câmara:100"},
+{q:"Name a driver who raced for McLaren",p:1,g:"Andrea de Cesaris",a:"Lando Norris:4;Ayrton Senna:5;Lewis Hamilton:5;Oscar Piastri:6;Alain Prost:8;Mika Hakkinen/Mika Häkkinen:10;Jenson Button:12;David Coulthard:15;Fernando Alonso:15;Daniel Ricciardo:15;Kimi Raikkonen/Kimi Räikkönen:18;James Hunt:20;Niki Lauda:25;Carlos Sainz:25;Sergio Perez/Sergio Pérez:35;Kevin Magnussen:35;Gerhard Berger:35;Bruce McLaren:35;Emerson Fittipaldi:40;Stoffel Vandoorne:40;Juan Pablo Montoya:40;Heikki Kovalainen:40;Denny Hulme:50;Nigel Mansell:50;John Watson:55;Keke Rosberg:55;Peter Revson:65;Mark Blundell:70;Jochen Mass:70;Patrick Tambay:70;Pedro de la Rosa:60;Andrea de Cesaris:100"},
+{q:"Name an F1 team principal (past or present)",p:1,g:"Marco Mattiacci",a:"Toto Wolff:3;Christian Horner:4;Guenther Steiner/Gunther Steiner/Günther Steiner:8;Fred Vasseur/Frederic Vasseur:10;Zak Brown:15;Mattia Binotto:15;Ross Brawn:15;Frank Williams:15;Andrea Stella:20;Jean Todt:20;Ron Dennis:20;Flavio Briatore:20;Eddie Jordan:20;Colin Chapman:30;Stefano Domenicali:30;Maurizio Arrivabene:30;James Vowles:30;Laurent Mekies:35;Bernie Ecclestone:35;Claire Williams:35;Cyril Abiteboul:40;Ayao Komatsu:40;Ken Tyrrell:40;Franz Tost:40;Adrian Newey:40;Otmar Szafnauer:45;Jonathan Wheatley:45;Peter Sauber:45;Martin Whitmarsh:45;Mike Krack:50;Monisha Kaltenborn:50;Eric Boullier:50;Gene Haas:50;Graeme Lowdon:55;Andy Cowell:60;Alan Permane:60;Giancarlo Minardi/Gian Carlo Minardi:60;Paul Stoddart:60;Tony Fernandes:65;Nick Fry:70;Colin Kolles:75;Cesare Fiorio:75;Marco Mattiacci:100"},
+{q:"Name an F1 engine manufacturer",g:"Life",a:"Ferrari:3;Mercedes:3;Honda:5;Renault:5;Ford Cosworth/Cosworth/Ford:15;BMW:15;Toyota:20;Audi:20;Red Bull Powertrains/RBPT/Red Bull Ford:30;Alfa Romeo:35;Peugeot:40;Porsche:40;TAG/TAG Porsche:45;Yamaha:50;Mugen/Mugen Honda:50;BRM:50;Coventry Climax/Climax:50;Maserati:50;Lamborghini:55;Matra:55;Judd:60;Repco:60;Ilmor:60;Hart/Brian Hart:65;Mecachrome:70;Supertec:70;Petronas:70;Playlife:75;Asiatech:75;Zakspeed:80;Subaru:85;Megatron:85;Weslake:85;Acer:85;Motori Moderni:90;Life:100"},
+{q:"Name a famous corner on an F1 circuit",g:"Scheivlak",a:"Eau Rouge:3;Parabolica/Curva Alboreto:10;130R:15;Copse:15;Becketts:15;Casino/Casino Square:15;Loews/Fairmont Hairpin/Grand Hotel Hairpin:15;La Source:15;Maggotts:20;Stowe:20;Raidillon:20;Ascari/Variante Ascari:20;Spoon:20;Tamburello:20;Tarzan/Tarzanbocht:20;Club:25;Abbey:25;Lesmo:25;Rascasse/La Rascasse:25;Sainte Devote/Sainte-Dévote:25;Degner:25;Pouhon:25;Blanchimont:25;Bus Stop:25;Senna S/S do Senna:25;Wall of Champions:25;Luffield:30;Mirabeau:30;Portier:30;Tabac:30;Piscine/Swimming Pool:30;Les Combes:30;Tosa:30;Casio Triangle:35;Acque Minerali:35;Variante della Roggia/Roggia:40;Massenet:40;Piratella:40;Rivazza:40;Stavelot:40;Hugenholtz/Hugenholtzbocht:40;Turn 8:40;Peraltada:45;Arie Luyendyk:45;Dunlop:50;Malmedy:50;Juncao/Junção:50;Remus:50;Rettifilo:50;Ferradura:55;Campus:60;Bruxelles:60;Mergulho:70;Scheivlak:100"},
+{q:"Name a British driver who started an F1 race",p:1,g:"Johnny Dumfries",a:"Lewis Hamilton:3;Lando Norris:6;George Russell:8;Jenson Button:10;Nigel Mansell:10;Damon Hill:15;James Hunt:15;David Coulthard:15;Jackie Stewart:20;Jim Clark:25;Stirling Moss:25;Martin Brundle:25;Graham Hill:30;Oliver Bearman/Ollie Bearman:30;Eddie Irvine:30;John Surtees:40;Paul di Resta:40;Johnny Herbert:40;Mike Hawthorn:45;Jolyon Palmer:45;John Watson:45;Derek Warwick:50;Max Chilton:55;Mark Blundell:55;Mike Hailwood:55;Tom Pryce:55;Anthony Davidson:60;Peter Collins:60;Piers Courage:60;Jonathan Palmer:60;Justin Wilson:65;Tony Brooks:65;Innes Ireland:65;Jackie Oliver:65;Roger Williamson:65;Martin Donnelly:70;David Purley:70;Tony Brise:80;Brian Henton:85;Rupert Keegan:85;Peter Arundell:85;Johnny Dumfries:100"},
+{q:"Name a company that has supplied F1 tyres",g:"Englebert",a:"Pirelli:2;Bridgestone:10;Michelin:12;Goodyear:15;Dunlop:30;Firestone:40;Avon:60;Continental:65;Englebert:100"},
+{q:"Name a driver who has won the Monaco Grand Prix",p:1,g:"Maurice Trintignant",a:"Ayrton Senna:5;Michael Schumacher:8;Lewis Hamilton:8;Charles Leclerc:8;Max Verstappen/Max:8;Alain Prost:12;Lando Norris:15;Daniel Ricciardo:18;Graham Hill:20;Nico Rosberg:20;Sebastian Vettel:20;Fernando Alonso:20;Mark Webber:25;Jenson Button:30;Kimi Raikkonen/Kimi Räikkönen:30;Sergio Perez/Sergio Pérez:30;David Coulthard:35;Juan Pablo Montoya:40;Jarno Trulli:40;Olivier Panis:40;Mika Hakkinen/Mika Häkkinen:40;Stirling Moss:40;Niki Lauda:40;Jackie Stewart:45;Juan Manuel Fangio:45;Riccardo Patrese:55;Jack Brabham:55;Keke Rosberg:60;Jody Scheckter:60;Gilles Villeneuve:60;Jochen Rindt:65;Denny Hulme:70;Bruce McLaren:70;Patrick Depailler:75;Jean-Pierre Beltoise:75;Maurice Trintignant:100"}
+];
+
+const ZONES=[{n:"Sunlight zone",s:"0–200 m",d:0,e:"🟨"},{n:"Twilight zone",s:"200–1,000 m",d:200,e:"🟦"},{n:"Midnight zone",s:"1,000–4,000 m",d:1000,e:"🟪"},{n:"Abyss",s:"4,000–6,000 m",d:4000,e:"⬛"},{n:"Hadal zone",s:"6,000 m +",d:6000,e:"🟥"}];
+const MAX=10935, N=7, LIVES=3, TIME=30;
+let T=null,t0=0;
+const fmt=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]/g,"");
+
+// parse answers and build lookup per prompt
+for(const p of P){
+  p.list=p.a.split(";").map(x=>{const [names,r]=x.split(":");const al=names.split("/");return{name:al[0],al,r:+r,gem:al[0]===p.g}});
+  p.map=new Map();
+  const add=(k,ans)=>{if(!k)return;const s=p.map.get(k)||new Set();s.add(ans);p.map.set(k,s)};
+  for(const ans of p.list){
+    for(const a of ans.al){add(norm(a),ans);if(p.p){const w=a.split(" ");if(w.length>1){add(norm(w[w.length-1]),ans);if(w.length>2)add(norm(w.slice(-2).join(" ")),ans)}}}
+  }
+  p.byPop=[...p.list].sort((a,b)=>a.r-b.r);
+}
+const depthOf=a=>a.gem?MAX:Math.round(Math.min(a.r,95)**2*1.1);
+const zoneOf=d=>ZONES.reduce((z,x)=>d>=x.d?x:z,ZONES[0]);
+const yOf=d=>4+Math.sqrt(d/MAX)*92; // % from top, root scale so shallow zones stay visible
+
+function lev(a,b){const m=a.length,n=b.length;let v=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){let prev=v[0];v[0]=i;for(let j=1;j<=n;j++){const t=v[j];v[j]=Math.min(v[j]+1,v[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return v[n]}
+function match(p,guess){
+  const k=norm(guess);if(!k)return{err:"Type an answer first."};
+  let s=p.map.get(k);
+  if(!s){const tol=k.length>=8?2:k.length>=5?1:0;const hits=new Set();if(tol)for(const [key,set] of p.map){if(Math.abs(key.length-k.length)<=tol&&lev(key,k)<=tol)set.forEach(x=>hits.add(x))}if(hits.size)s=hits}
+  if(!s)return{miss:true};
+  if(s.size>1)return{err:"More than one answer fits that – be more specific (try the full name)."};
+  return{ans:[...s][0]};
+}
+
+// seeded daily set
+const today=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
+const dayNo=Math.round((new Date(today+"T12:00:00")-new Date("2026-12-12T12:00:00"))/864e5)+1;
+function rng(seed){let h=1779033703;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function deal(r){const ix=P.map((_,i)=>i);for(let i=ix.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ix[i],ix[j]]=[ix[j],ix[i]]}return ix.slice(0,N)}
+
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const KEY="deepgrid:"+today;
+let S;
+function newGame(mode){
+  if(mode==="daily"){S=store.get(KEY)||{mode,set:deal(rng("deepgrid"+today)),res:[],lives:LIVES,reveal:false}}
+  else S={mode,set:deal(Math.random),res:[],lives:LIVES,reveal:false};
+  clearInterval(T);S.mode=mode;$("tDaily").setAttribute("aria-pressed",mode==="daily");$("tUnl").setAttribute("aria-pressed",mode!=="daily");
+  drawOcean();render();
+}
+const save=()=>{if(S.mode==="daily")store.set(KEY,S)};
+
+// ocean
+const oc=$("ocean");
+oc.insertAdjacentHTML("afterbegin",ZONES.map(z=>`<div class="zone" style="top:${z.d?yOf(z.d):0}%"><b>${z.n}</b><span>${z.s}</span></div>`).join("")+`<div class="zone" style="top:${yOf(MAX)}%;border-color:#ffd23f"><b style="color:#ffd23f">Krillion floor</b><span>10,935 m</span></div>`+Array.from({length:7},(_,i)=>`<i class="bub" style="left:${10+i*12}%;top:${30+(i*37)%60}%;animation-delay:${i*0.8}s"></i>`).join(""));
+function drawOcean(){
+  oc.querySelectorAll(".mk").forEach(m=>m.remove());
+  S.res.forEach((r,i)=>{oc.insertAdjacentHTML("beforeend",`<div class="mk ${r.gem?"gem":""} ${r.miss?"miss":""}" style="top:${yOf(r.d)}%"><span>${r.d.toLocaleString()} m</span><i>${i+1}</i></div>`)});
+  const last=S.res[S.res.length-1];
+  $("car").style.top=(last?yOf(last.d):3)+"%";
+}
+
+function pips(){return `<div class="pips">${S.set.map((_,i)=>`<i class="${i<S.res.length?"done":i===S.res.length?"on":""}"></i>`).join("")}</div>`}
+function render(){
+  const c=$("card"),i=S.res.length;
+  if(i>=N&&!S.reveal)return summary();
+  const p=P[S.set[S.reveal?i-1:i]];
+  const head=`<div class="meta"><span>${S.mode==="daily"?"Daily dive #"+dayNo:"Unlimited"} · Prompt ${S.reveal?i:i+1} of ${N}</span>${pips()}</div><h2>${esc(p.q)}</h2>`;
+  if(S.reveal){
+    const r=S.res[i-1],z=zoneOf(r.d);
+    const common=p.byPop.slice(0,4).map(a=>`<span>${esc(a.name)}</span>`).join("");
+    const rarer=r.miss?0:Math.round(p.list.filter(a=>a.r<r.r).length/p.list.length*100);
+    c.innerHTML=head+`<div class="hit"><div class="depth">${r.d.toLocaleString()} m</div><div><div class="zn">${r.out?"Out of time – you stayed on the surface":r.miss?"No answer – you stayed on the surface":r.gem?"One in a krillion!":z.n}</div><div class="small">${r.miss?"":"You said "+esc(r.name)+(r.t!=null?" in "+r.t.toFixed(1)+" s":"")+(r.gem?"":" – rarer than "+rarer+"% of accepted answers")}</div><div hidden>${r.miss?"":"You said "+esc(r.name)+(r.gem?"":" – rarer than "+rarer+"% of accepted answers")}</div></div></div>
+    <div class="small">Most common answers</div><div class="chips">${common}</div>
+    ${r.gem?"":`<div class="gemline">The krillion gem was <b>${esc(p.g)}</b></div>`}
+    <p class="small">${p.list.length} accepted answers for this prompt.</p>
+    <div class="row"><button class="btn" id="next">${i>=N?"See my dive":"Next prompt"}</button></div>`;
+    $("next").onclick=()=>{S.reveal=false;S.lives=LIVES;save();render()};$("next").focus();
+    return;
+  }
+  c.innerHTML=head+`<form id="f" autocomplete="off"><input id="g" aria-label="Your answer" placeholder="Type one answer…" spellcheck="false"><button class="btn">Dive</button></form>
+  <div class="row"><div class="lives" aria-label="${S.lives} tries left">${Array.from({length:LIVES},(_,k)=>`<i class="${k<S.lives?"":"x"}"></i>`).join("")} tries</div><button class="btn ghost" id="skip">Give up</button></div><div id="msg"></div>`;
+  $("f").insertAdjacentHTML("beforebegin",`<div class="clock" id="clock" role="timer" aria-label="Time left"><div class="ct"><i id="cbar"></i></div><b id="csec">${TIME}</b></div>`);
+  const g=$("g");g.focus();
+  clearInterval(T);t0=Date.now();
+  T=setInterval(()=>{const left=TIME-(Date.now()-t0)/1000;if(!$("cbar"))return clearInterval(T);
+    $("cbar").style.width=Math.max(0,left/TIME*100)+"%";$("csec").textContent=Math.max(0,Math.ceil(left));$("clock").classList.toggle("low",left<=10);
+    if(left<=0)finish(null,true)},100);
+  $("f").onsubmit=e=>{e.preventDefault();const m=match(p,g.value);
+    if(m.err){$("msg").textContent=m.err;return}
+    if(m.miss){S.lives--;save();if(S.lives<=0)return finish(null);const f=$("f");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");$("msg").textContent=`"${g.value}" isn't on our list. ${S.lives} ${S.lives===1?"try":"tries"} left.`;$("card").querySelectorAll(".lives i")[S.lives].className="x";g.select();return}
+    finish(m.ans)};
+  $("skip").onclick=()=>finish(null);
+}
+function finish(a,out){
+  clearInterval(T);const t=Math.min(TIME,(Date.now()-t0)/1000);
+  S.res.push(a?{name:a.name,r:a.r,d:depthOf(a),gem:a.gem,t}:{miss:true,d:0,out:!!out,t});
+  S.reveal=true;save();drawOcean();render();
+}
+function summary(){
+  const tot=S.res.reduce((s,r)=>s+r.d,0),deep=Math.max(...S.res.map(r=>r.d));
+    const grid=S.res.map(r=>r.miss?"❌":r.gem?"💎":zoneOf(r.d).e).join("");
+  const txt=`Deep Grid F1 ${S.mode==="daily"?"#"+dayNo:"(unlimited)"}\n${tot.toLocaleString()} m dived · deepest ${deep.toLocaleString()} m\n${grid}`;
+  $("card").innerHTML=`<div class="meta"><span>${S.mode==="daily"?"Daily dive #"+dayNo+" complete":"Unlimited run complete"}</span>${pips()}</div>
+  <h2>${tot.toLocaleString()} m dived</h2><div class="zn">Deepest answer reached the ${zoneOf(deep).n.toLowerCase()}${S.res.some(r=>r.gem)?" – and you found a krillion gem":""}.</div>
+  <div class="bars">${S.res.map((r,i)=>`<div class="bar"><span><b>${esc(P[S.set[i]].q.replace(/^Name an? /,""))}</b> – ${r.out?"out of time":r.miss?"no answer":esc(r.name)}</span><span>${r.d.toLocaleString()} m</span><div class="t"><i style="width:${Math.max(1,yOf(r.d)-4)/92*100}%"></i></div></div>`).join("")}</div>
+  <pre id="share">${esc(txt)}</pre>
+  <div class="row"><button class="btn" id="copy">Copy result</button><button class="btn ghost" id="again">${S.mode==="daily"?"Play unlimited":"New set of 7"}</button></div><div id="msg"></div>`;
+  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(txt);$("msg").textContent="Copied – paste it anywhere."}catch(e){$("msg").textContent="Couldn't copy here – select the text above instead."}};
+  $("again").onclick=()=>newGame("unlimited");
+}
+$("tDaily").onclick=()=>newGame("daily");
+$("tUnl").onclick=()=>newGame("unlimited");
+newGame("daily");
+}
+</script>
+</body>
+</html>
